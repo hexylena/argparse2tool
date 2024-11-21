@@ -64,3 +64,11 @@ def load_conflicting_package(name, not_name, module_number):
         except ImportError:
             continue
     return None
+
+
+def remove_extension(name):
+    if name is not None:
+        name = name.replace('.py', '')
+        name = name.replace('-', '_')
+        name = name.replace(' ', '_')
+    return name
