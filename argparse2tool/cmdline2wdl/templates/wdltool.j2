@@ -7,8 +7,9 @@ task {{ name }} {
 	# {{ tool.description }}
         input {
 
-	{{ tool.inputs }}
-	{{ tool.outputs }}
+		{% for i in tool.inputs %}
+		{{ i.type }} {{ i.id }}
+		{% endfor %}
 
 
 
@@ -24,7 +25,14 @@ task {{ name }} {
                 set -e
                 mkdir -p $(dirname ~{outputPath})
 
-                python3 ~{script} -i ~{vcf} -o ~{outputPath} -s ~{source}
+                python3 ~{script} \
+		{% for i in tool.inputs %}
+		{% if i.type == "Boolean" %}
+		{% elif i.type == "Array" %}
+		{% else %}
+		~{ true="{{ i.prefix }}" false="" {{ i.id }}} \
+		{% endif %}
+		{% endfor %}
         >>>
 
         output {

@@ -10,9 +10,10 @@ import galaxyxml.tool.parameters as gxtp
 
 from . import argparse_galaxy_translation as agt
 from . import argparse_cwl_translation as act
+from . import argparse_wdl_translation as awt
 # from . import argparse_wdl_translation as awt
 from argparse2tool.cmdline2cwl import cwl_tool as cwlt
-import argparse2tool.cmdline2wdl as wdlt
+from argparse2tool.cmdline2wdl import wdl_tool as wdlt
 
 ap = load_argparse()
 
@@ -171,25 +172,26 @@ class ArgumentParser(ap.ArgumentParser):
         inputs = []
         outputs = []
 
-        # at = awt.ArgparseWdlTranslation()
-        # # Only build up arguments if the user actually requests it
-        # for result in argp.argument_list:
-        #     # I am SO thankful they return the argument here. SO useful.
-        #     argument_type = result.__class__.__name__
-        #     # http://stackoverflow.com/a/3071
-        #     if hasattr(at, argument_type):
-        #         methodToCall = getattr(at, argument_type)
-        #         gxt_parameter = methodToCall(result, tool=tool)
-        #         if gxt_parameter is not None:
-        #             if isinstance(gxt_parameter, gxtp.InputParameter):
-        #                 inputs.append(gxt_parameter)
-        #             else:
-        #                 outputs.append(gxt_parameter)
-        #
+        at = awt.ArgparseWdlTranslation()
+        # Only build up arguments if the user actually requests it
+        for result in argp.argument_list:
+            # I am SO thankful they return the argument here. SO useful.
+            argument_type = result.__class__.__name__
+            # http://stackoverflow.com/a/3071
+            print('xxx', result)
+            if hasattr(at, argument_type):
+                methodToCall = getattr(at, argument_type)
+                gxt_parameter = methodToCall(result)
+                if gxt_parameter is not None:
+                    if isinstance(gxt_parameter, wdlt.OutputParam):
+                        outputs.append(gxt_parameter)
+                    else:
+                        inputs.append(gxt_parameter)
+
         # TODO: replace with argparse-esque library to do this.
-        stdout = gxtp.OutputData('default', 'txt')
-        stdout.command_line_override = '> $default'
-        outputs.append(stdout)
+        # stdout = awt.OutputData('default', 'txt')
+        # stdout.command_line_override = '> $default'
+        # outputs.append(stdout)
 
         tool.inputs = inputs
         tool.outputs = outputs
