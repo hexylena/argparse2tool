@@ -1,0 +1,40 @@
+version 1.1
+
+# This tool description was generated automatically by argparse2tool ver. {{ version }}
+
+task {{ name }} {
+	# {{ tool.title }} - {{ tool.version }}
+	# {{ tool.description }}
+        input {
+
+	{{ tool.inputs }}
+	{{ tool.outputs }}
+
+
+
+                String outputPath
+                Int threads = 1
+                String memory = "1024MiB"
+                Int timeMinutes = 30
+                # Image contains bowtie=1.2.2 and picard=2.9.2
+                String dockerImage = "quay.io/biocontainers/pysam:0.24.0--py310h4a09ff2_1"
+        }
+
+        command <<<
+                set -e
+                mkdir -p $(dirname ~{outputPath})
+
+                python3 ~{script} -i ~{vcf} -o ~{outputPath} -s ~{source}
+        >>>
+
+        output {
+                File fixedVcf = outputPath
+        }
+
+        runtime {
+                cpu: threads
+                memory: memory
+                time_minutes: timeMinutes
+                docker: dockerImage
+        }
+}

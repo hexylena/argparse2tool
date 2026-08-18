@@ -3,12 +3,16 @@ import sys
 from argparse2tool import load_argparse
 from argparse2tool.cmdline2gxml import Arg2GxmlParser
 from argparse2tool.cmdline2cwl import Arg2CWLParser
+from argparse2tool.cmdline2wdl import Arg2WDLParser
 
 import galaxyxml.tool as gxt
 import galaxyxml.tool.parameters as gxtp
+
 from . import argparse_galaxy_translation as agt
 from . import argparse_cwl_translation as act
+# from . import argparse_wdl_translation as awt
 from argparse2tool.cmdline2cwl import cwl_tool as cwlt
+import argparse2tool.cmdline2wdl as wdlt
 
 ap = load_argparse()
 
@@ -68,6 +72,7 @@ class ArgumentParser(ap.ArgumentParser):
     def parse_args(self, *args, **kwargs):
         arg2gxml_parser = Arg2GxmlParser()
         arg2cwl_parser = Arg2CWLParser()
+        arg2wdl_parser = Arg2WDLParser()
 
         if '--generate_galaxy_xml' in sys.argv:
             kwargs = arg2gxml_parser.process_arguments()
@@ -75,6 +80,9 @@ class ArgumentParser(ap.ArgumentParser):
         elif '--generate_cwl_tool' in sys.argv:
             kwargs = arg2cwl_parser.process_arguments()
             self.parse_args_cwl(*args, **kwargs)
+        elif '--generate_wdl_tool' in sys.argv:
+            kwargs = arg2wdl_parser.process_arguments()
+            self.parse_args_wdl(*args, **kwargs)
         else:
             return ap.ArgumentParser.parse_args(self, *args, **kwargs)
 
@@ -126,6 +134,71 @@ class ArgumentParser(ap.ArgumentParser):
                 else:
                     continue
         sys.exit(0)
+
+    def parse_args_wdl(self, *args, **kwargs):
+        for argp in tools:
+            # make subparser description out of its help message
+            if argp._subparsers:
+                # there were cases during testing, when instances other than _SubParsesAction type
+                # got into ._subparsers._group_actions
+                for subparser in filter(lambda action: isinstance(action, ap._SubParsersAction),
+                                        argp._subparsers._group_actions):
+                    for choice_action in subparser._choices_actions:
+                        subparser.choices[choice_action.dest].description = choice_action.help
+            else:
+                if kwargs.get('command', argp.prog) in argp.prog:
+                    data = self._parse_args_wdl_argp(argp)
+                    print(data)
+                else:
+                    continue
+        sys.exit(0)
+
+    def _parse_args_wdl_argp(self, argp):
+        try:
+            version = self.print_version() or '1.0'
+        except AttributeError:  # handle the potential absence of print_version
+            version = '1.0'
+
+        tool = wdlt.WDLTool(
+            argp.prog,
+            argp.prog.replace(" ", "_"),
+            version,
+            argp.description,
+            "python "+argp.prog,
+            interpreter=None,
+        )
+
+        inputs = []
+        outputs = []
+
+        # at = awt.ArgparseWdlTranslation()
+        # # Only build up arguments if the user actually requests it
+        # for result in argp.argument_list:
+        #     # I am SO thankful they return the argument here. SO useful.
+        #     argument_type = result.__class__.__name__
+        #     # http://stackoverflow.com/a/3071
+        #     if hasattr(at, argument_type):
+        #         methodToCall = getattr(at, argument_type)
+        #         gxt_parameter = methodToCall(result, tool=tool)
+        #         if gxt_parameter is not None:
+        #             if isinstance(gxt_parameter, gxtp.InputParameter):
+        #                 inputs.append(gxt_parameter)
+        #             else:
+        #                 outputs.append(gxt_parameter)
+        #
+        # TODO: replace with argparse-esque library to do this.
+        stdout = gxtp.OutputData('default', 'txt')
+        stdout.command_line_override = '> $default'
+        outputs.append(stdout)
+
+        tool.inputs = inputs
+        tool.outputs = outputs
+        if argp.epilog is not None:
+            tool.help = argp.epilog
+        else:
+            tool.help = "TODO: Write help"
+
+        return tool.export()
 
     def parse_args_galaxy(self, *args, **kwargs):
         for argp in tools:
